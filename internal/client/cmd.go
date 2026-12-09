@@ -42,6 +42,11 @@ func handleCmdMsg(cli *RttyClient, data []byte) error {
 		return nil
 	}
 
+	if !cli.cfg.EnableCommand {
+		cmdErrReply(cli, token, rttyCmdErrPermit)
+		return nil
+	}
+
 	log.Debug().Msgf("command: %s, username: %s, token: %s, params: %v", cmdName, username, token, params)
 
 	u, err := user.Lookup(username)

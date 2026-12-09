@@ -119,3 +119,57 @@ func TestHTTPTimeoutConfig(t *testing.T) {
 		})
 	}
 }
+
+func TestEnableCommandConfig(t *testing.T) {
+	tests := []struct {
+		name string
+		yaml string
+		args []string
+		want bool
+	}{
+		{name: "default"},
+		{name: "flag", args: []string{"--enable-command"}, want: true},
+		{name: "yaml enabled", yaml: "enable-command: true\n", want: true},
+		{name: "yaml disabled", yaml: "enable-command: false\n"},
+		{name: "flag enables over yaml", yaml: "enable-command: false\n", args: []string{"--enable-command"}, want: true},
+		{name: "flag disables over yaml", yaml: "enable-command: true\n", args: []string{"--enable-command=false"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			args := []string{"rtty", "--id", "device"}
+			if tt.yaml != "" {
+				conf := filepath.Join(t.TempDir(), "rtty.conf")
+				if err := os.WriteFile(conf, []byte(tt.yaml), 0600); err != nil {
+					t.Fatal(err)
+				}
+
+				args = append(args, "--conf", conf)
+			}
+
+			cmd := &cli.Command{
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "id"},
+					&cli.StringFlag{Name: "conf"},
+					&cli.BoolFlag{Name: "enable-command"},
+				},
+				Action: func(_ context.Context, c *cli.Command) error {
+					cfg, err := parseConfig(c)
+					if err != nil {
+						return err
+					}
+
+					if cfg.EnableCommand != tt.want {
+						t.Errorf("EnableCommand = %t, want %t", cfg.EnableCommand, tt.want)
+					}
+
+					return nil
+				},
+			}
+
+			if err := cmd.Run(context.Background(), append(args, tt.args...)); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}

@@ -81,6 +81,10 @@ func main() {
 				Aliases: []string{"a"},
 				Usage:   "Auto reconnect to the server",
 			},
+			&cli.BoolFlag{
+				Name:  "enable-command",
+				Usage: "Enable remote command execution (disabled by default)",
+			},
 			&cli.Uint8Flag{
 				Name:        "heartbeat",
 				Aliases:     []string{"i"},

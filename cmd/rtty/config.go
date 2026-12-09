@@ -30,21 +30,22 @@ func parseConfig(c *cli.Command) (client.Config, error) {
 	}
 
 	fields := map[string]any{
-		"group":        &cfg.Group,
-		"id":           &cfg.ID,
-		"host":         &cfg.Host,
-		"port":         &cfg.Port,
-		"description":  &cfg.Description,
-		"token":        &cfg.Token,
-		"heartbeat":    &cfg.Heartbeat,
-		"http-timeout": &cfg.HTTPTimeout,
-		"username":     &cfg.Username,
-		"reconnect":    &cfg.Reconnect,
-		"ssl":          &cfg.SSL,
-		"cacert":       &cfg.CACert,
-		"cert":         &cfg.SSLCert,
-		"key":          &cfg.SSLKey,
-		"insecure":     &cfg.Insecure,
+		"group":          &cfg.Group,
+		"id":             &cfg.ID,
+		"host":           &cfg.Host,
+		"port":           &cfg.Port,
+		"description":    &cfg.Description,
+		"token":          &cfg.Token,
+		"heartbeat":      &cfg.Heartbeat,
+		"http-timeout":   &cfg.HTTPTimeout,
+		"username":       &cfg.Username,
+		"reconnect":      &cfg.Reconnect,
+		"enable-command": &cfg.EnableCommand,
+		"ssl":            &cfg.SSL,
+		"cacert":         &cfg.CACert,
+		"cert":           &cfg.SSLCert,
+		"key":            &cfg.SSLKey,
+		"insecure":       &cfg.Insecure,
 	}
 
 	for name, opt := range fields {

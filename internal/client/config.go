@@ -3,19 +3,20 @@
 package client
 
 type Config struct {
-	Group       string
-	ID          string
-	Host        string
-	Port        uint16
-	Description string
-	Token       string
-	Heartbeat   uint8
-	HTTPTimeout int
-	Username    string
-	Reconnect   bool
-	SSL         bool
-	CACert      string
-	SSLCert     string
-	SSLKey      string
-	Insecure    bool
+	Group         string
+	ID            string
+	Host          string
+	Port          uint16
+	Description   string
+	Token         string
+	Heartbeat     uint8
+	HTTPTimeout   int
+	Username      string
+	Reconnect     bool
+	EnableCommand bool
+	SSL           bool
+	CACert        string
+	SSLCert       string
+	SSLKey        string
+	Insecure      bool
 }
