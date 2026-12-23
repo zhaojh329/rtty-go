@@ -18,5 +18,4 @@ type Config struct {
 	CACert        string
 	SSLCert       string
 	SSLKey        string
-	Insecure      bool
 }

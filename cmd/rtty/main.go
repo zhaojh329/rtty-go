@@ -106,11 +106,6 @@ func main() {
 				Aliases: []string{"C"},
 				Usage:   "CA certificate to verify peer against",
 			},
-			&cli.BoolFlag{
-				Name:    "insecure",
-				Aliases: []string{"x"},
-				Usage:   "Allow insecure server connections when using SSL",
-			},
 			&cli.StringFlag{
 				Name:    "cert",
 				Aliases: []string{"c"},

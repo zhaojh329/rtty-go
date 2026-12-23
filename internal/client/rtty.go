@@ -164,9 +164,7 @@ func (cli *RttyClient) Connect() error {
 			Timeout: 5 * time.Second,
 		}
 
-		tlsConfig := &tls.Config{
-			InsecureSkipVerify: cfg.Insecure,
-		}
+		tlsConfig := &tls.Config{}
 
 		if cfg.CACert != "" {
 			caCert, err := os.ReadFile(cfg.CACert)

@@ -45,7 +45,6 @@ func parseConfig(c *cli.Command) (client.Config, error) {
 		"cacert":         &cfg.CACert,
 		"cert":           &cfg.SSLCert,
 		"key":            &cfg.SSLKey,
-		"insecure":       &cfg.Insecure,
 	}
 
 	for name, opt := range fields {
