@@ -96,6 +96,10 @@ func main() {
 				DefaultText: "30",
 				Usage:       "Set heartbeat interval in seconds(Default is 30s)",
 			},
+			&cli.StringFlag{
+				Name:  "http-bind-address",
+				Usage: "Local IPv4 source address for HTTP/HTTPS proxy connections",
+			},
 			&cli.IntFlag{
 				Name:        "http-timeout",
 				DefaultText: "30",

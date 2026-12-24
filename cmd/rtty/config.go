@@ -8,6 +8,7 @@ package main
 import (
 	"fmt"
 	"net"
+	"net/netip"
 	"strings"
 
 	"github.com/kylelemons/go-gypsy/yaml"
@@ -31,22 +32,23 @@ func parseConfig(c *cli.Command) (client.Config, error) {
 	}
 
 	fields := map[string]any{
-		"group":          &cfg.Group,
-		"id":             &cfg.ID,
-		"host":           &cfg.Host,
-		"bind-address":   &cfg.BindAddress,
-		"port":           &cfg.Port,
-		"description":    &cfg.Description,
-		"token":          &cfg.Token,
-		"heartbeat":      &cfg.Heartbeat,
-		"http-timeout":   &cfg.HTTPTimeout,
-		"username":       &cfg.Username,
-		"reconnect":      &cfg.Reconnect,
-		"enable-command": &cfg.EnableCommand,
-		"ssl":            &cfg.SSL,
-		"cacert":         &cfg.CACert,
-		"cert":           &cfg.SSLCert,
-		"key":            &cfg.SSLKey,
+		"group":             &cfg.Group,
+		"id":                &cfg.ID,
+		"host":              &cfg.Host,
+		"bind-address":      &cfg.BindAddress,
+		"port":              &cfg.Port,
+		"description":       &cfg.Description,
+		"token":             &cfg.Token,
+		"heartbeat":         &cfg.Heartbeat,
+		"http-timeout":      &cfg.HTTPTimeout,
+		"http-bind-address": &cfg.HTTPBindAddress,
+		"username":          &cfg.Username,
+		"reconnect":         &cfg.Reconnect,
+		"enable-command":    &cfg.EnableCommand,
+		"ssl":               &cfg.SSL,
+		"cacert":            &cfg.CACert,
+		"cert":              &cfg.SSLCert,
+		"key":               &cfg.SSLKey,
 	}
 
 	for name, opt := range fields {
@@ -63,6 +65,13 @@ func parseConfig(c *cli.Command) (client.Config, error) {
 
 	if cfg.ID == "" {
 		return cfg, fmt.Errorf("you must specify an id for your device")
+	}
+
+	if cfg.HTTPBindAddress != "" {
+		ip, err := netip.ParseAddr(cfg.HTTPBindAddress)
+		if err != nil || !ip.Is4() {
+			return cfg, fmt.Errorf("invalid http-bind-address %q: expected an IPv4 address", cfg.HTTPBindAddress)
+		}
 	}
 
 	if cfg.BindAddress != "" && net.ParseIP(cfg.BindAddress) == nil {

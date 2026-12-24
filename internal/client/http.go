@@ -11,6 +11,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"net"
+	"net/netip"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -98,16 +99,26 @@ func (c *RttyHttpConn) run(cli *RttyClient, isHttps bool, saddr [18]byte, daddr 
 		Timeout: 3 * time.Second,
 	}
 
-	if isHttps {
-		dialer := &tls.Dialer{
-			NetDialer: dialer,
-			Config:    &tls.Config{InsecureSkipVerify: true},
+	if cli.cfg.HTTPBindAddress != "" {
+		ip, parseErr := netip.ParseAddr(cli.cfg.HTTPBindAddress)
+		if parseErr != nil || !ip.Is4() {
+			err = fmt.Errorf("invalid http-bind-address %q: expected an IPv4 address", cli.cfg.HTTPBindAddress)
+		} else {
+			dialer.LocalAddr = &net.TCPAddr{IP: net.IP(ip.AsSlice())}
 		}
-		conn, err = dialer.DialContext(c.ctx, "tcp", addr)
-	} else {
-		conn, err = dialer.DialContext(c.ctx, "tcp", addr)
 	}
 
+	if err == nil {
+		if isHttps {
+			dialer := &tls.Dialer{
+				NetDialer: dialer,
+				Config:    &tls.Config{InsecureSkipVerify: true},
+			}
+			conn, err = dialer.DialContext(c.ctx, "tcp", addr)
+		} else {
+			conn, err = dialer.DialContext(c.ctx, "tcp", addr)
+		}
+	}
 	if err != nil {
 		c.cancel()
 		cli.httpCons.CompareAndDelete(saddr, c)
