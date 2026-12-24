@@ -7,6 +7,7 @@ package main
 
 import (
 	"fmt"
+	"net"
 	"strings"
 
 	"github.com/kylelemons/go-gypsy/yaml"
@@ -33,6 +34,7 @@ func parseConfig(c *cli.Command) (client.Config, error) {
 		"group":          &cfg.Group,
 		"id":             &cfg.ID,
 		"host":           &cfg.Host,
+		"bind-address":   &cfg.BindAddress,
 		"port":           &cfg.Port,
 		"description":    &cfg.Description,
 		"token":          &cfg.Token,
@@ -61,6 +63,10 @@ func parseConfig(c *cli.Command) (client.Config, error) {
 
 	if cfg.ID == "" {
 		return cfg, fmt.Errorf("you must specify an id for your device")
+	}
+
+	if cfg.BindAddress != "" && net.ParseIP(cfg.BindAddress) == nil {
+		return cfg, fmt.Errorf("invalid bind address %q", cfg.BindAddress)
 	}
 
 	if strings.ContainsAny(cfg.ID, " ") || len(cfg.ID) > proto.MaximumDevIDLen {

@@ -6,6 +6,7 @@ type Config struct {
 	Group         string
 	ID            string
 	Host          string
+	BindAddress   string
 	Port          uint16
 	Description   string
 	Token         string

@@ -66,6 +66,11 @@ func main() {
 				Aliases: []string{"h"},
 				Usage:   "Server's host or ipaddr(Default is localhost)",
 			},
+			&cli.StringFlag{
+				Name:    "bind-address",
+				Aliases: []string{"b"},
+				Usage:   "Local source IP address for the server connection",
+			},
 			&cli.Uint16Flag{
 				Name:    "port",
 				Aliases: []string{"p"},

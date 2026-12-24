@@ -158,11 +158,18 @@ func (cli *RttyClient) Connect() error {
 	var err error
 
 	addr := net.JoinHostPort(cfg.Host, fmt.Sprintf("%d", cfg.Port))
+	dialer := &net.Dialer{
+		Timeout: 5 * time.Second,
+	}
+	if cfg.BindAddress != "" {
+		ip := net.ParseIP(cfg.BindAddress)
+		if ip == nil {
+			return fmt.Errorf("invalid bind address %q", cfg.BindAddress)
+		}
+		dialer.LocalAddr = &net.TCPAddr{IP: ip}
+	}
 
 	if cfg.SSL {
-		dialer := &net.Dialer{
-			Timeout: 5 * time.Second,
-		}
 
 		tlsConfig := &tls.Config{}
 
@@ -190,7 +197,7 @@ func (cli *RttyClient) Connect() error {
 
 		conn, err = tls.DialWithDialer(dialer, "tcp", addr, tlsConfig)
 	} else {
-		conn, err = net.DialTimeout("tcp", addr, 5*time.Second)
+		conn, err = dialer.Dial("tcp", addr)
 	}
 
 	if err != nil {

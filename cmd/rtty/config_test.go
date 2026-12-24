@@ -26,6 +26,7 @@ func TestParseConfig(t *testing.T) {
 		{name: "missing ID", args: []string{"rtty"}, wantErr: "you must specify an id"},
 		{name: "invalid group", args: []string{"rtty", "--id", "device", "--group", "bad group"}, wantID: "device", wantErr: "invalid group"},
 		{name: "flag overrides config", args: []string{"rtty", "--conf", conf, "--id", "bad id"}, wantID: "bad id", wantErr: "invalid device id"},
+		{name: "invalid bind address", args: []string{"rtty", "--id", "device", "--bind-address", "not-an-ip"}, wantID: "device", wantErr: "invalid bind address"},
 	}
 
 	for _, tt := range tests {
@@ -38,6 +39,7 @@ func TestParseConfig(t *testing.T) {
 					&cli.StringFlag{Name: "id"},
 					&cli.StringFlag{Name: "group"},
 					&cli.StringFlag{Name: "host"},
+					&cli.StringFlag{Name: "bind-address", Aliases: []string{"b"}},
 					&cli.Uint16Flag{Name: "port"},
 				},
 				Action: func(_ context.Context, c *cli.Command) error {
