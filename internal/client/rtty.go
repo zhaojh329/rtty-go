@@ -49,11 +49,15 @@ type RttyClient struct {
 	mu               sync.Mutex
 	writeMu          sync.Mutex
 
+	httpTLSConfig *tls.Config
+	httpTLSErr    error
+
 	msg *proto.MsgReaderWriter
 }
 
 func New(cfg Config) *RttyClient {
-	return &RttyClient{cfg: cfg}
+	httpTLSConfig, err := newHTTPTLSConfig(cfg.HTTPCACerts)
+	return &RttyClient{cfg: cfg, httpTLSConfig: httpTLSConfig, httpTLSErr: err}
 }
 
 var msgHandlers = map[byte]func(*RttyClient, []byte) error{
@@ -71,7 +75,10 @@ var msgHandlers = map[byte]func(*RttyClient, []byte) error{
 	proto.MsgTypeLogout:      handleLogoutMsg,
 }
 
-func (cli *RttyClient) Run() {
+func (cli *RttyClient) Run() error {
+	if cli.httpTLSErr != nil {
+		return cli.httpTLSErr
+	}
 	for {
 		cli.run()
 
@@ -83,6 +90,7 @@ func (cli *RttyClient) Run() {
 		log.Error().Msgf("Reconnecting in %d seconds...", delay)
 		time.Sleep(time.Duration(delay) * time.Second)
 	}
+	return nil
 }
 
 func (cli *RttyClient) run() {
@@ -153,6 +161,9 @@ func (cli *RttyClient) run() {
 }
 
 func (cli *RttyClient) Connect() error {
+	if cli.httpTLSErr != nil {
+		return cli.httpTLSErr
+	}
 	cfg := cli.cfg
 	var conn net.Conn
 	var err error

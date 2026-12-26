@@ -13,6 +13,7 @@ type Config struct {
 	Heartbeat       uint8
 	HTTPBindAddress string
 	HTTPTimeout     int
+	HTTPCACerts     []string
 	Username        string
 	Reconnect       bool
 	EnableCommand   bool

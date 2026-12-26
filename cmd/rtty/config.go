@@ -47,6 +47,7 @@ func parseConfig(c *cli.Command) (client.Config, error) {
 		"enable-command":    &cfg.EnableCommand,
 		"ssl":               &cfg.SSL,
 		"cacert":            &cfg.CACert,
+		"http-cacert":       &cfg.HTTPCACerts,
 		"cert":              &cfg.SSLCert,
 		"key":               &cfg.SSLKey,
 	}
@@ -113,6 +114,17 @@ func getConfigOpt(yamlCfg *yaml.File, name string, opt any) error {
 	var err error
 
 	switch opt := opt.(type) {
+	case *[]string:
+		var val string
+		val, err = yamlCfg.Get(name)
+		if err == nil && val != "" {
+			for _, item := range strings.Split(val, ",") {
+				item = strings.TrimSpace(item)
+				if item != "" {
+					*opt = append(*opt, item)
+				}
+			}
+		}
 	case *string:
 		var val string
 		val, err = yamlCfg.Get(name)
@@ -159,6 +171,14 @@ func getFlagOpt(c *cli.Command, name string, opt any) {
 	}
 
 	switch opt := opt.(type) {
+	case *[]string:
+		values := c.StringSlice(name)
+		*opt = nil
+		for _, value := range values {
+			if value != "" {
+				*opt = append(*opt, value)
+			}
+		}
 	case *string:
 		*opt = c.String(name)
 	case *int:

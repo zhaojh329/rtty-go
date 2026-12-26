@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -170,6 +171,45 @@ func TestEnableCommandConfig(t *testing.T) {
 			}
 
 			if err := cmd.Run(context.Background(), append(args, tt.args...)); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestHTTPCACertConfig(t *testing.T) {
+	for _, tt := range []struct {
+		name, yaml string
+		want       []string
+		args       []string
+	}{
+		{name: "default"},
+		{name: "yaml", yaml: "http-cacert: proxy.pem\n", want: []string{"proxy.pem"}},
+		{name: "flag", args: []string{"--http-cacert", "flag.pem"}, want: []string{"flag.pem"}},
+		{name: "override", yaml: "http-cacert: proxy.pem\n", args: []string{"--http-cacert", "flag.pem"}, want: []string{"flag.pem"}},
+		{name: "multiple flags", args: []string{"--http-cacert", "first.pem", "--http-cacert", "last.pem"}, want: []string{"first.pem", "last.pem"}},
+		{name: "empty uses system", yaml: "http-cacert: proxy.pem\n", args: []string{"--http-cacert="}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			conf := filepath.Join(t.TempDir(), "rtty.conf")
+			if err := os.WriteFile(conf, []byte("id: device\ncacert: main.pem\n"+tt.yaml), 0600); err != nil {
+				t.Fatal(err)
+			}
+			cmd := &cli.Command{
+				Flags: []cli.Flag{&cli.StringFlag{Name: "conf"}, &cli.StringSliceFlag{Name: "http-cacert"}},
+				Action: func(_ context.Context, c *cli.Command) error {
+					cfg, err := parseConfig(c)
+					if err != nil {
+						return err
+					}
+					if !reflect.DeepEqual(cfg.HTTPCACerts, tt.want) || cfg.CACert != "main.pem" {
+						t.Errorf("proxy CA=%q main CA=%q", cfg.HTTPCACerts, cfg.CACert)
+					}
+					return nil
+				},
+			}
+			args := append([]string{"rtty", "--conf", conf}, tt.args...)
+			if err := cmd.Run(context.Background(), args); err != nil {
 				t.Fatal(err)
 			}
 		})

@@ -8,10 +8,12 @@ package client
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/binary"
 	"fmt"
 	"net"
 	"net/netip"
+	"os"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -19,6 +21,33 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/valyala/bytebufferpool"
 )
+
+// Proxy trust is independent of main-server roots and client credentials.
+func newHTTPTLSConfig(cacerts []string) (*tls.Config, error) {
+	config := &tls.Config{}
+	if len(cacerts) == 0 {
+		return config, nil // nil RootCAs selects the system trust store.
+	}
+	roots := x509.NewCertPool()
+	loaded := 0
+	for _, cacert := range cacerts {
+		if cacert == "" {
+			continue
+		}
+		data, err := os.ReadFile(cacert)
+		if err != nil {
+			return nil, fmt.Errorf("load http-cacert %q: %w", cacert, err)
+		}
+		if !roots.AppendCertsFromPEM(data) {
+			return nil, fmt.Errorf("load http-cacert %q: no valid PEM certificates", cacert)
+		}
+		loaded++
+	}
+	if loaded > 0 {
+		config.RootCAs = roots
+	}
+	return config, nil
+}
 
 type RttyHttpConn struct {
 	active      atomic.Int64
@@ -92,6 +121,9 @@ func handleHttpMsg(cli *RttyClient, data []byte) error {
 func (c *RttyHttpConn) run(cli *RttyClient, isHttps bool, saddr [18]byte, daddr string, dport uint16) {
 	var conn net.Conn
 	var err error
+	if isHttps {
+		err = cli.httpTLSErr
+	}
 
 	addr := net.JoinHostPort(daddr, fmt.Sprintf("%d", dport))
 
@@ -112,7 +144,7 @@ func (c *RttyHttpConn) run(cli *RttyClient, isHttps bool, saddr [18]byte, daddr 
 		if isHttps {
 			dialer := &tls.Dialer{
 				NetDialer: dialer,
-				Config:    &tls.Config{InsecureSkipVerify: true},
+				Config:    cli.httpTLSConfig,
 			}
 			conn, err = dialer.DialContext(c.ctx, "tcp", addr)
 		} else {

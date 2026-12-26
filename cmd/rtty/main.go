@@ -113,7 +113,11 @@ func main() {
 			&cli.StringFlag{
 				Name:    "cacert",
 				Aliases: []string{"C"},
-				Usage:   "CA certificate to verify peer against",
+				Usage:   "CA file for the main server (defaults to system CAs)",
+			},
+			&cli.StringSliceFlag{
+				Name:  "http-cacert",
+				Usage: "CA file for HTTPS proxy targets (repeatable; defaults to system CAs)",
 			},
 			&cli.StringFlag{
 				Name:    "cert",
@@ -219,9 +223,7 @@ func cmdAction(c context.Context, cmd *cli.Command) error {
 
 	rtty := client.New(cfg)
 
-	rtty.Run()
-
-	return nil
+	return rtty.Run()
 }
 
 func logPanic() {
