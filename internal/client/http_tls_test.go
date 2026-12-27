@@ -54,6 +54,10 @@ func proxyTestCertificate(t *testing.T, ip string, expired bool) (tls.Certificat
 
 func TestHTTPSProxyTrust(t *testing.T) {
 	valid, ca := proxyTestCertificate(t, "127.0.0.1", false)
+	derCA := filepath.Join(t.TempDir(), "ca.der")
+	if err := os.WriteFile(derCA, valid.Certificate[0], 0600); err != nil {
+		t.Fatal(err)
+	}
 	_, otherCA := proxyTestCertificate(t, "127.0.0.1", false)
 	expired, expiredCA := proxyTestCertificate(t, "127.0.0.1", true)
 	mismatch, mismatchCA := proxyTestCertificate(t, "127.0.0.2", false)
@@ -65,6 +69,7 @@ func TestHTTPSProxyTrust(t *testing.T) {
 	}{
 		{"system rejects self signed", valid, "", "", false},
 		{"explicit proxy trust", valid, ca, otherCA, true},
+		{"DER proxy trust", valid, derCA, otherCA, true},
 		{"main trust is not proxy trust", valid, "", ca, false},
 		{"wrong proxy trust", valid, otherCA, ca, false},
 		{"expired trusted certificate", expired, expiredCA, "", false},
@@ -170,12 +175,16 @@ func TestInvalidHTTPCACertFailsBeforeConnect(t *testing.T) {
 
 func TestProxyCAIsNotMainServerCA(t *testing.T) {
 	cert, ca := proxyTestCertificate(t, "127.0.0.1", false)
+	derCA := filepath.Join(t.TempDir(), "ca.der")
+	if err := os.WriteFile(derCA, cert.Certificate[0], 0600); err != nil {
+		t.Fatal(err)
+	}
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	server.Config.ErrorLog = log.New(io.Discard, "", 0)
 	server.TLS = &tls.Config{Certificates: []tls.Certificate{cert}}
 	server.StartTLS()
 	defer server.Close()
-	for _, mainCA := range []string{"", ca} {
+	for _, mainCA := range []string{"", ca, derCA} {
 		cli := New(Config{SSL: true, Host: "127.0.0.1", Port: uint16(server.Listener.Addr().(*net.TCPAddr).Port), HTTPCACerts: []string{ca}, CACert: mainCA})
 		err := cli.Connect()
 		if (err == nil) != (mainCA != "") {

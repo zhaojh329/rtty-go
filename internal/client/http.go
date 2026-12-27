@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
-	"os"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -34,12 +33,8 @@ func newHTTPTLSConfig(cacerts []string) (*tls.Config, error) {
 		if cacert == "" {
 			continue
 		}
-		data, err := os.ReadFile(cacert)
-		if err != nil {
+		if err := loadCACertFile(roots, cacert); err != nil {
 			return nil, fmt.Errorf("load http-cacert %q: %w", cacert, err)
-		}
-		if !roots.AppendCertsFromPEM(data) {
-			return nil, fmt.Errorf("load http-cacert %q: no valid PEM certificates", cacert)
 		}
 		loaded++
 	}

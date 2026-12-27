@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"net"
-	"os"
 	"sync"
 	"time"
 
@@ -185,13 +184,10 @@ func (cli *RttyClient) Connect() error {
 		tlsConfig := &tls.Config{}
 
 		if cfg.CACert != "" {
-			caCert, err := os.ReadFile(cfg.CACert)
-			if err != nil {
-				return fmt.Errorf("load cacert fail: %w", err)
-			}
-
 			caCertPool := x509.NewCertPool()
-			caCertPool.AppendCertsFromPEM(caCert)
+			if err := loadCACertFile(caCertPool, cfg.CACert); err != nil {
+				return fmt.Errorf("load cacert %q: %w", cfg.CACert, err)
+			}
 
 			tlsConfig.RootCAs = caCertPool
 
